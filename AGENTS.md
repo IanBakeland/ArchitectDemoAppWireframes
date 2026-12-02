@@ -1,41 +1,27 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+# Agent guide — Architect@Work demo
 
-## Expo has changed — do not trust your training data
-
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
-
-1. Read the major version of the `expo` package in `package.json`.
-2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
-3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+A visual prototype for a client presentation. **It must keep running in Expo Go on iPhone**, so do not add libraries with native code that Expo Go doesn't bundle. SDK 58, Expo Router, TypeScript strict, React Compiler on.
 
 ## Commands
-
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
-
 ```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
+npx expo install <pkg>   # never npm/yarn add directly
+npx expo start           # dev server (scan with Expo Go)
+npx tsc --noEmit && npx expo lint   # run both before declaring work done
+python3 scripts/import-excel.py     # regenerate data from data/source/innovations.xlsx
 ```
 
-Run lint and typecheck before declaring any task done.
-
-## Navigation & Routing
-
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
-
-## Building with EAS
-
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
+## Layout
+- `src/app/`: routes only (`index`, `materials/index`, `materials/[id]`, `stand/[stand]`, `_layout`).
+- `src/components/`: `ui.tsx` (primitives), `MaterialCard`, `ParticleField`, `IsoMap`.
+- `src/data/`: `innovations.json` (generated, never edit by hand) and `index.ts` (types, categories, helpers, search).
+- `src/state/app-state.tsx`: one context for language, pins, prev/next results and the toast. Nothing is persisted.
+- `src/theme.ts`: all tokens. See DESIGN.md.
 
 ## Rules
-
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+- **Never invent product facts.** Every exhibitor, title, text, category, stand and image must come from the Excel file. Anything that isn't in the source (the venue map, route distance and steps) must be marked visibly: use `ExampleBadge` or the orange `[bracket]` placeholder style.
+- Use tokens from `theme.ts`. Don't hardcode new colours or font sizes in screens.
+- Keep shapes sharp (no border radius) and use the accent sparingly. See DESIGN.md.
+- Every visible control must do something. Use the `tap()` helper for haptics, because it is a no-op on web.
+- Hold animated values in `useState(() => new Animated.Value(..))[0]`, not `useRef().current`. The React Compiler lint rule `react-hooks/refs` rejects the ref form.
+- In RN 0.88, ScrollView refs are typed `useRef<ScrollViewInstance>`.
+- Remote images are `https://exhibitorgate.com/...`. The import script rewrites the export's `http://` links.
