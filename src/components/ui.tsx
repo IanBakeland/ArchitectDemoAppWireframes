@@ -183,6 +183,11 @@ export function ExampleBadge({ label = 'Example layout' }: { label?: string }) {
   );
 }
 
+/** Inline value that is NOT in the source data (route distance, hall, aisle): orange and in [brackets]. */
+export function Placeholder({ children }: { children: string }) {
+  return <AppText color={colors.accent}>[{children}]</AppText>;
+}
+
 /** The brand's three-chevron arrow (brandbook 10 · Code), drawn in the edition colour. */
 export function Chevrons({ color = colors.accent }: { color?: string }) {
   return (

@@ -4,15 +4,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IsoMap, standRouteInfo } from '@/components/iso-map';
-import { AppText, Button, ExampleBadge, Icon, IconButton } from '@/components/ui';
+import { AppText, Button, ExampleBadge, Icon, IconButton, Placeholder } from '@/components/ui';
 import { atStand, byId } from '@/data';
 import { tap } from '@/state/app-state';
 import { colors, space } from '@/theme';
-
-/** Bracketed values are illustrative (mapped onto the floor plan, not in the Excel export). */
-function Ph({ children }: { children: string }) {
-  return <AppText color={colors.accent}>[{children}]</AppText>;
-}
 
 export default function StandFinder() {
   const { stand: standParam, from } = useLocalSearchParams<{ stand: string; from?: string }>();
@@ -36,13 +31,13 @@ export default function StandFinder() {
   const info = standRouteInfo(stand);
   const steps = [
     <>
-      From the installation in the transit hall, walk <Ph>{`${info.direction} into Hall ${info.hall}`}</Ph>
+      From the installation in the transit hall, walk <Placeholder>{`${info.direction} into Hall ${info.hall}`}</Placeholder>
     </>,
     <>
-      Follow the <Ph>{info.aisleLabel}</Ph> towards the <Ph>{info.zone}</Ph>
+      Follow the <Placeholder>{info.aisleLabel}</Placeholder> towards the <Placeholder>{info.zone}</Placeholder>
     </>,
     <>
-      Arrive at stand {stand} — marked orange in <Ph>{`Hall ${info.hall}`}</Ph>
+      Arrive at stand {stand} — marked orange in <Placeholder>{`Hall ${info.hall}`}</Placeholder>
     </>,
   ];
 
@@ -170,7 +165,7 @@ export default function StandFinder() {
           Route to stand {stand}
         </AppText>
         <AppText variant="small" color={colors.muted}>
-          <Ph>{`~${info.meters} m · ${info.minutes} min walk`}</Ph> · from the installation
+          <Placeholder>{`~${info.meters} m · ${info.minutes} min walk`}</Placeholder> · from the installation
         </AppText>
         {open ? (
           <View style={{ gap: compact ? space.sm : space.md, marginTop: compact ? space.sm : space.md }}>
