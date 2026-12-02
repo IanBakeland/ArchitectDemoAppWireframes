@@ -3,6 +3,7 @@ import { Animated, Easing, StyleSheet } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { categoryOf, innovations } from '@/data';
+import { colors } from '@/theme';
 
 /**
  * Home visual: a slow particle cloud that echoes the wall installation (Figma annotation on the home
@@ -75,7 +76,7 @@ function makeParticles(): P[] {
   });
   // ambient dust: the dark hall around the cloud
   for (let k = 0; k < 140; k++) {
-    out.push({ x: rand() * 402, y: 80 + rand() * 740, r: 0.5 + rand(), color: '#E8ECEF', o: 0.08 + rand() * 0.2, layer: k % LAYERS });
+    out.push({ x: rand() * 402, y: 80 + rand() * 740, r: 0.5 + rand(), color: colors.textSoft, o: 0.08 + rand() * 0.2, layer: k % LAYERS });
   }
   return out;
 }

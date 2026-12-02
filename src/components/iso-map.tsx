@@ -1,7 +1,7 @@
 import Svg, { Circle, Ellipse, G, Line, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import { Platform } from 'react-native';
 
-import { colors } from '@/theme';
+import { colors, mapColors } from '@/theme';
 
 /**
  * Illustrative venue floor plan modeled after the two-hall A@W layout:
@@ -237,8 +237,8 @@ export function IsoMap({
 
   const block = (b: Booth & { target: boolean }, i: number) => {
     const h = iso ? STAND_H : 0;
-    const [top, left, right] = b.target ? [colors.accent, '#B85F02', '#8F4A02'] : ['#3A3B40', '#26272B', '#1E1F22'];
-    if (!iso) return <Polygon key={i} points={floor(b)} fill={top} stroke="#141518" strokeWidth={0.6} />;
+    const [top, left, right] = b.target ? [colors.accent, mapColors.targetLeft, mapColors.targetRight] : [mapColors.boothTop, mapColors.boothLeft, mapColors.boothRight];
+    if (!iso) return <Polygon key={i} points={floor(b)} fill={top} stroke={mapColors.hall} strokeWidth={0.6} />;
     return (
       <G key={i}>
         <Polygon points={pts([p(b.x, b.y + b.d), p(b.x + b.w, b.y + b.d), p(b.x + b.w, b.y + b.d, h), p(b.x, b.y + b.d, h)])} fill={left} />
@@ -319,24 +319,24 @@ export function IsoMap({
   return (
     <Svg width={width * 3} height={height * 3} viewBox={vb.join(' ')}>
       {/* Halls & T-shaped transit gallery */}
-      <Polygon points={floor(HALL_1)} fill="#141518" stroke="#2A2B2F" strokeWidth={1.2} />
-      <Polygon points={floor(HALL_2)} fill="#141518" stroke="#2A2B2F" strokeWidth={1.2} />
-      <Polygon points={floor(BRIDGE)} fill="#1C1D21" stroke="#2A2B2F" strokeWidth={1} />
-      <Polygon points={floor(ENTRANCE)} fill="#1C1D21" stroke="#2A2B2F" strokeWidth={1} />
+      <Polygon points={floor(HALL_1)} fill={mapColors.hall} stroke={mapColors.hallEdge} strokeWidth={1.2} />
+      <Polygon points={floor(HALL_2)} fill={mapColors.hall} stroke={mapColors.hallEdge} strokeWidth={1.2} />
+      <Polygon points={floor(BRIDGE)} fill={mapColors.transit} stroke={mapColors.hallEdge} strokeWidth={1} />
+      <Polygon points={floor(ENTRANCE)} fill={mapColors.transit} stroke={mapColors.hallEdge} strokeWidth={1} />
 
       {/* Green feature zones from the floor plan */}
       {GREEN_ZONES.map((g, i) => (
-        <Polygon key={`g-${i}`} points={floor(g)} fill="#1A3322" stroke="#2D593B" strokeWidth={0.9} />
+        <Polygon key={`g-${i}`} points={floor(g)} fill={mapColors.green} stroke={mapColors.greenEdge} strokeWidth={0.9} />
       ))}
 
       {/* Circular bars & seminar room */}
-      {floorCircle(BAR_LEFT, '#3A3B40', '#1C1D21', 'BAR')}
-      {floorCircle(BAR_RIGHT, '#3A3B40', '#1C1D21', 'BAR')}
-      {floorCircle(SEMINAR, '#2D593B', '#18221D', 'SEMINAR')}
+      {floorCircle(BAR_LEFT, mapColors.boothTop, mapColors.transit, 'BAR')}
+      {floorCircle(BAR_RIGHT, mapColors.boothTop, mapColors.transit, 'BAR')}
+      {floorCircle(SEMINAR, mapColors.greenEdge, mapColors.seminar, 'SEMINAR')}
 
       {/* Striped transit walkway */}
       {carpetTicks.map(([[x1, y1], [x2, y2]], i) => (
-        <Line key={`t-${i}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke="rgba(232,236,239,0.12)" strokeWidth={1} />
+        <Line key={`t-${i}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke={mapColors.carpet} strokeWidth={1} />
       ))}
 
       {hallLabel(15.2, 17.2, 'HALL [1]')}

@@ -124,7 +124,7 @@ export function Chip({
         {label}
       </AppText>
       {count != null ? (
-        <AppText variant="chip" color={selected ? 'rgba(10,10,12,0.5)' : colors.faint}>
+        <AppText variant="chip" color={selected ? colors.inkMuted : colors.faint}>
           {count}
         </AppText>
       ) : null}

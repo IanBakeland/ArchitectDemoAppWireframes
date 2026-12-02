@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   barTitle: { textAlign: 'center', fontSize: 14 },
   topBar: { position: 'absolute', left: space.lg, right: space.lg, flexDirection: 'row', justifyContent: 'space-between' },
   dots: { position: 'absolute', bottom: 16, alignSelf: 'center', flexDirection: 'row', gap: 6 },
-  dotItem: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.4)' },
+  dotItem: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.dotIdle },
   dotOn: { backgroundColor: colors.text },
   catBar: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3 },
   content: { paddingHorizontal: space.xxl, paddingTop: space.xxl, gap: space.lg },
