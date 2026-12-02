@@ -3,7 +3,7 @@ import { FlatList, Pressable, ScrollView, ScrollViewInstance, StyleSheet, TextIn
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MaterialCard } from '@/components/MaterialCard';
+import { MaterialCard } from '@/components/material-card';
 import { AppText, Chip, Icon, IconButton } from '@/components/ui';
 import { categories, countBy, edition, innovations, localizedCategory, localizedSub, search, subcategoriesOf } from '@/data';
 import { tap, useAppState } from '@/state/app-state';

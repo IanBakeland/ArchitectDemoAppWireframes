@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ParticleField } from '@/components/ParticleField';
+import { ParticleField } from '@/components/particle-field';
 import { AppText, Icon, Logo } from '@/components/ui';
 import { categoryOf, countBy, edition, innovations, Lang, localizedSub } from '@/data';
 import { tap, useAppState } from '@/state/app-state';

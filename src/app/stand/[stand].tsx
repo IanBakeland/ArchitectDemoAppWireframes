@@ -3,7 +3,7 @@ import { Animated, LayoutAnimation, Pressable, StyleSheet, useWindowDimensions, 
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { IsoMap, standRouteInfo } from '@/components/IsoMap';
+import { IsoMap, standRouteInfo } from '@/components/iso-map';
 import { AppText, Button, ExampleBadge, Icon, IconButton } from '@/components/ui';
 import { atStand, byId } from '@/data';
 import { tap } from '@/state/app-state';
