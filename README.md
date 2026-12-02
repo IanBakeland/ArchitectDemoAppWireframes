@@ -1,100 +1,261 @@
-# Architect@Work: visitor app demo
+# Architect@Work — Visitor App Demo
 
-A clickable **Expo / React Native** prototype of the Architect@Work (A@W) visitor app. It is built from the Figma page **"07 · Wireframes → prototyped wireframes"** and filled with the real innovations export of **A@W Frankfurt 2026**: 214 innovations from 142 exhibitors, in 4 product groups and 25 subcategories.
-
-It exists to show the client, on a real iPhone, how their actual content feels inside the wireframed flows. It has no backend: all content comes from `src/data/innovations.json`, which is generated from the Excel file.
+A clickable **Expo / React Native** prototype of the Architect@Work (A@W) visitor app, built from the Figma page **"07 · Wireframes → prototyped wireframes"** and populated with the real innovations export of **A@W Frankfurt 2026**: 214 innovations from 142 exhibitors across 4 product groups and 25 subcategories.
 
 | | |
 |---|---|
-| **Run it** | `npm install` → `npx expo start` → scan the QR code with Expo Go |
-| **Rules for contributors and AI agents** | [`AGENTS.md`](AGENTS.md) |
-| **Design system** | [`DESIGN.md`](DESIGN.md) |
+| **Quick start** | `npm install` → `npx expo start` → scan the QR code with Expo Go |
+| **Contributor & AI agent guide** | [`AGENTS.md`](AGENTS.md) |
+| **Design system & tokens** | [`DESIGN.md`](DESIGN.md) |
 
-## Run it on an iPhone
+---
 
-```bash
-npm install
-npx expo start          # scan the QR code with the iPhone camera → opens in Expo Go
-```
+## 1. Project overview
 
-The phone and the Mac need to be on the same network. If they aren't, use `npx expo start --tunnel`. To preview in a browser, use `npx expo start --web`.
+Architect@Work exhibitions take place in a dark, spotlight-lit hall where architects browse hundreds of curated product innovations. Visitors need a fast, calm way to discover materials by category, inspect product details in English or German, save favourites via Scan & Pin, and find the exhibitor's stand on the venue floor.
 
-## Screens
+This project is a **live, interactive mobile prototype** designed to run directly on an iPhone via **Expo Go** during client presentations. Its purpose is to demonstrate how real A@W exhibition data feels inside the wireframed user flows—without inventing product facts and without requiring a backend server or App Store build.
+
+### Implemented screens
 
 | Route | Screen | What you can do |
 |---|---|---|
-| `/` | **Home** | A particle cloud where every particle belongs to a real innovation. Tap a subcategory tag to open it, or tap the arrow for all innovations |
-| `/materials` | **Material list** | Search, filter by group and subcategory, pin from the card |
-| `/materials/[id]` | **Material detail** | Image carousel, EN/DE switch, "Pin this material", "Find it at stand", more at the same stand, previous/next through your results |
-| `/stand/[stand]` | **Stand finder** | 3D/2D venue map with pan and zoom, plus step-by-step "Show me the way" |
+| `/` | **Home** | Explore a live particle cloud where every particle represents a real innovation. Tap a floating subcategory tag to jump straight to that filter, or tap the bottom arrow to browse all innovations. |
+| `/materials` | **Material list** | Search by title, exhibitor, subcategory, description, or stand number; filter by product group and subcategory with live counts; pin items directly from cards. |
+| `/materials/[id]` | **Material detail** | Swipe through the hero image carousel, switch between EN and DE content, pin the material, jump to stand wayfinding, browse other innovations at the same stand, and step Previous/Next through your active list. |
+| `/stand/[stand]` | **Stand finder** | Pan and zoom an interactive 3D isometric / 2D top-down venue map and step through a 3-leg route from the transit hall installation to the target stand. |
 
-## Scripts
+---
+
+## 2. Technology stack
+
+| Layer | Technology | Role & why it is used |
+|---|---|---|
+| **Language** | TypeScript (`strict: true`) | Catches data-shape and prop mismatches at compile time. |
+| **Framework** | Expo SDK 58 + React Native 0.88 + React 19.3 | Runs natively on iPhone via **Expo Go** with zero custom native build setup. |
+| **Compiler** | React Compiler (`reactCompiler: true`) | Automatically optimizes component re-renders where safe. |
+| **Navigation** | Expo Router (file-based native `Stack`) | Maps `src/app/` files directly to routes, giving native iOS back gestures and working deep links. |
+| **Vector graphics** | `react-native-svg` | Renders sharp icons, the 3-layer particle cloud, and the 3D/2D venue map at any zoom level without raster image bloat. |
+| **Images** | `expo-image` | Loads and caches exhibitor photography from `exhibitorgate.com` with smooth 250 ms cross-fades. |
+| **Animations** | React Native `Animated` (`useNativeDriver: true`) | Drives fades, drift loops, header reveal, and map pan/zoom on the native thread without needing Reanimated. |
+| **Haptics** | `expo-haptics` (via `tap()`) | Subtle tactile feedback on filters, navigation, pinning, and arrival (graceful no-op on web). |
+| **Data pipeline** | Python 3 + `openpyxl` | Converts the client's Excel export (`data/source/innovations.xlsx`) into static JSON (`src/data/innovations.json`) at build time. |
+| **Target hardware** | iPhone (portrait) running Expo Go | Matches the live client demo environment; web preview is also supported for quick desktop checks. |
+
+---
+
+## 3. Architecture overview
+
+The app uses a clean, unidirectional architecture with four clear layers:
+
+```mermaid
+flowchart LR
+  XLSX["data/source/innovations.xlsx"] -->|"npm run import-data"| JSON["src/data/innovations.json"]
+  JSON --> DATA["src/data/index.ts\n(O(1) Maps + search index)"]
+  VENUE["src/data/venue.ts\n(floor plan + standRouteInfo)"] --> MAP["src/components/iso-map.tsx"]
+  THEME["src/theme.ts\n(tokens + typography)"] --> UI["src/components/*"]
+  STATE["src/state/app-state.tsx\n(lang, pinned, results, toast)"] --> SCREENS["src/app/*\n(Expo Router Stack)"]
+  DATA --> SCREENS
+  VENUE --> SCREENS
+  UI --> SCREENS
+```
+
+How the layers communicate:
+
+1. **Build-time data pipeline**: `scripts/import-excel.py` parses `data/source/innovations.xlsx`, deduplicates exact duplicate rows, upgrades `http://` image URLs to `https://`, and writes `src/data/innovations.json`.
+2. **Pre-indexed data layer (`src/data/index.ts`)**: On app startup, `innovations.json` is indexed once into `Map` structures (`byId`, `atStand`, `categoryOf`, `subcategoriesOf`, German translations, and lowercase search haystacks). All lookups run in O(1) time without per-render allocations.
+3. **Venue model (`src/data/venue.ts`)**: Holds the illustrative two-hall floor plan, pre-sorted booth blocks, deterministic stand-to-booth mapping, and cached `standRouteInfo(stand)` geometry—cleanly decoupled from SVG rendering in `src/components/iso-map.tsx`.
+4. **Single shared state (`src/state/app-state.tsx`)**: `AppStateProvider` wraps the root `Stack` and manages session-only state (`lang`, `pinned`, `results` order for Previous/Next, and the animated toast). Nothing is persisted to disk so every reload starts clean for a demo.
+5. **Routes & UI (`src/app/` and `src/components/`)**: Screens compose shared primitives from `src/components/ui.tsx` and design tokens from `src/theme.ts`.
+
+---
+
+## 4. Project structure
+
+```text
+.
+├── AGENTS.md                  # Instructions and rules for AI agents & contributors
+├── DESIGN.md                  # Design system, brand rules, tokens, screen rationale
+├── README.md                  # Project documentation (this file)
+├── app.json                   # Expo configuration (dark UI, portrait, splash, icons)
+├── package.json               # Dependencies and npm scripts
+├── tsconfig.json              # Strict TypeScript config + @/* path alias
+├── eslint.config.js           # Expo flat ESLint config (includes React Compiler rules)
+├── assets/images/             # App icon, splash icon, favicon (A/@W mark)
+├── data/source/
+│   ├── innovations.xlsx       # Single source of truth for all exhibition content
+│   └── brandbook-2024.pdf     # Client brand guidelines (local only, git-ignored)
+├── scripts/
+│   └── import-excel.py        # Converts innovations.xlsx → src/data/innovations.json
+└── src/
+    ├── theme.ts               # All colours, spacing, fontFamily, typography, touch size
+    ├── data/
+    │   ├── innovations.json   # Generated JSON (never edit by hand)
+    │   ├── index.ts           # Types, O(1) lookup maps, search, edition parser
+    │   └── venue.ts           # Illustrative 2-hall floor plan, booth mapping & routing
+    ├── state/
+    │   └── app-state.tsx      # AppStateProvider (lang, pinned, results, toast) + tap()
+    ├── components/
+    │   ├── ui.tsx             # Primitives: AppText, Icon, Logo, IconButton, Chip, Tag,
+    │   │                      #   Button, ExampleBadge, Placeholder, Chevrons
+    │   ├── material-card.tsx  # Memoized FlatList card for innovations
+    │   ├── particle-field.tsx # Memoized 3-layer SVG particle cloud for Home
+    │   └── iso-map.tsx        # Memoized 3D/2D SVG venue map renderer
+    └── app/                   # Expo Router screens (1 file = 1 route)
+        ├── _layout.tsx        # Root Stack, dark theme, AppStateProvider
+        ├── index.tsx          # Home: particle cloud + responsive subcategory tags
+        ├── materials/
+        │   ├── index.tsx      # Material list: search, filters, FlatList
+        │   └── [id].tsx       # Material detail: carousel, EN/DE, pin, stand link
+        └── stand/
+            └── [stand].tsx    # Stand finder: pan/zoom map + 3-step route sheet
+```
+
+**Where new code belongs:**
+- New screen → `src/app/<route>.tsx`
+- Reusable primitive or icon → `src/components/ui.tsx`
+- Larger self-contained component → `src/components/<kebab-name>.tsx`
+- Data lookup or filter → `src/data/index.ts` (or `src/data/venue.ts` for floor-plan logic)
+- Visual token (colour, spacing, typography) → `src/theme.ts`
+
+---
+
+## 5. Installation
+
+### Prerequisites
+- **Node.js** (LTS recommended) and **npm**
+- **Expo Go** installed on an iPhone (from the App Store) for on-device demos
+- **Python 3** with `openpyxl` *(only needed if you re-import a new Excel file)*
+
+### Setup commands
 
 ```bash
-npm start               # expo start
-npm run check           # typecheck + lint (run before every commit)
-npm run typecheck       # tsc --noEmit
-npm run lint            # expo lint
-npm run import-data     # regenerate src/data/innovations.json from the Excel export
+git clone https://github.com/IanBakeland/ArchitectDemoAppWireframes.git
+cd ArchitectDemoAppWireframes
+npm install
 ```
 
-## Update the data
+No `.env` file or API keys are required. All exhibition data is already compiled into `src/data/innovations.json`.
 
-1. Replace `data/source/innovations.xlsx` with a new export that has the same column headers.
-2. Run `pip install openpyxl` once, then `npm run import-data`.
-3. The script rewrites `src/data/innovations.json` and prints how many rows it imported and how many exact duplicates it skipped (the current export has 10).
+### Updating exhibition data (optional)
 
-For a different edition, also change `colors.accent` in `src/theme.ts` to that country's colour. The city and year are read from the data automatically.
+If you receive a new A@W Excel export with the same column headers:
 
-## Project structure
-
-```
-src/
-├── app/            routes (Expo Router): index, materials/index, materials/[id], stand/[stand]
-├── components/     ui.tsx (primitives), material-card, particle-field, iso-map
-├── data/           innovations.json (generated) + index.ts (types, helpers, search)
-├── state/          app-state.tsx (language, pins, result order, toast)
-└── theme.ts        all design tokens
-scripts/            import-excel.py
-data/source/        innovations.xlsx (the content source)
+```bash
+pip install openpyxl          # once
+# Replace data/source/innovations.xlsx, then run:
+npm run import-data
 ```
 
-[`AGENTS.md`](AGENTS.md#4-project-structure) has the full annotated tree.
+For a different country edition, update `colors.accent` in `src/theme.ts` to match that country's brand colour. The city and year are read automatically from the export's Scan & Pin URLs.
 
-## Choices and why
+---
 
-### Platform and tooling
-- **Expo Go instead of a custom build.** The demo has to be on a phone in a meeting with no App Store or TestFlight round trip. That rules out any library with native code Expo Go doesn't ship, and it is why the dependency list is short.
-- **Expo Router with a plain native `Stack`, no tabs.** The wireframes describe one linear flow (cloud → list → detail → stand), not sections. Real routes also make deep links and the back button behave.
-- **React Native `Animated` instead of Reanimated.** Every animation here is a fade, a translate or a scale, which the built-in API runs on the native thread. One fewer dependency to keep compatible.
-- **`react-native-svg` for all graphics.** Icons, the particle cloud and the isometric map are all vector, sharp at any zoom, and need no image assets.
-- **No custom fonts.** The brand typeface is Helvetica, which iOS already has as Helvetica Neue, so there is no font loading and no flash.
-- **TypeScript strict and the React Compiler.** These catch mistakes early and remove manual memoization. `npm run check` is the gate.
+## 6. Running the project
 
-### Data
-- **Excel → JSON at build time, not at runtime.** The app reads a static, typed JSON file, so it works offline in the venue and the client's export stays the single source of truth. A small Python script (`openpyxl`) does the conversion and matches columns by header name, so reordered columns don't break it.
-- **Images are hot-linked** from `exhibitorgate.com` over HTTPS (the export uses `http://`, which the script rewrites) and cached by `expo-image`. The repo stays small and the images are always the exhibitor's own.
-- **No persistence.** Pins and the language reset on reload, so every demo starts clean.
+```bash
+npx expo start                # Start Metro; scan the QR code with the iPhone camera → Expo Go
+```
 
-### Design
-- **A dark UI.** The styleboard describes the A@W hall as dark, with black stands and spotlights, and asks the app to carry that atmosphere.
-- **Black and white with one orange accent.** The brand uses one country colour per edition. This is Frankfurt, so Germany orange, used only where it means something. See [`DESIGN.md`](DESIGN.md#edition-accent).
-- **Material colours only as small markers.** Each product group has a colour (Le Corbusier mapping from the styleboard), shown as dots and thin bars so it never competes with product photography.
-- **Sharp rectangles, no shadows.** These follow the brand's typographic, card-based style.
+Other launch modes:
 
-### Honesty about what isn't in the data
-- **Never invent product facts.** Every exhibitor, title, text, category, stand and image comes from the export. Truncated source titles are shown as they are.
-- **Illustrative content is visibly marked.** Use a dashed `ExampleBadge` for areas and orange `[brackets]` for values. That way the client can always see what is real.
+```bash
+npx expo start --tunnel       # Use when the iPhone and computer are on different Wi-Fi networks
+npx expo start --web          # Quick browser preview (haptics become no-ops)
+npm run ios                   # Open in the local iOS Simulator (macOS + Xcode)
+npm run android               # Open in a local Android Emulator
+```
 
-## Limitations and missing source material
+---
 
-- **Venue plan.** The export has stand numbers (1–176) but no floor plan or booth coordinates. The stand finder draws a two-hall A@W-style plan: Hall 1, a T-shaped transit bridge with the entrance and installation, and Hall 2 with a bar and seminar room. It maps stands onto booth blocks deterministically (1–105 → Hall 1, 106+ → Hall 2). Hall, aisle, zone, distance, walking time and route steps are therefore illustrative. They are marked with a dashed badge and orange `[brackets]`. With a real floor plan (booth coordinates per stand), only `src/components/iso-map.tsx` needs to change.
-- **Scan & Pin.** The export contains one Scan & Pin link per *exhibitor*, not per product. Pinning is simulated in the app (local state and a confirmation toast). The real link is kept in the data as `pinUrl` for a future integration.
-- **Language.** The wireframe shows EN | NL, but the export contains EN and DE, so the switch is EN | DE. Only content is translated; the interface labels stay in English.
-- **Country of origin** (a wireframe annotation) is not in the export, so it isn't shown.
-- **Truncated titles.** Some titles are cut off in the source (for example "…ANTI-GLARE CON") and are shown exactly as exported.
-- **Brand book.** The A@W brand guidelines PDF is client material. It is kept locally in `data/source/` but git-ignored, so it is not part of this public repository.
+## 7. Build and deployment
+
+This project is delivered as an **Expo Go prototype**, not an App Store binary:
+
+- **Demo delivery**: Run `npx expo start` (or `--tunnel`) and open the QR code in Expo Go on iPhone. No native `/ios` or `/android` folders are generated, and no Apple Developer signing is required.
+- **Bundle verification**: To verify that the full iOS JavaScript bundle and assets compile cleanly for production:
+
+```bash
+npx expo export --platform ios
+```
+
+- **Future production deployment**: If the client moves beyond the prototype to a standalone App Store / Google Play release, use **EAS Build** (`eas build --platform ios`) once real backend integrations (Scan & Pin API, real venue floor plan) are added.
+
+---
+
+## 8. Technical decisions
+
+### Choices & alternatives considered
+
+- **Expo Go over a custom dev build**: A client presentation needs instant iteration on a real phone without TestFlight wait times. This constrains dependencies to Expo Go–bundled libraries, which also keeps the dependency footprint minimal and maintainable.
+- **Native `Stack` (Expo Router) over tab navigation**: The wireframes describe a single linear discovery flow (`Home → List → Detail → Stand`), not independent sections. Real routes ensure native swipe-back gestures and deep links work out of the box.
+- **Built-in `Animated` over `react-native-reanimated`**: Every animation in the prototype is a native-driver `opacity` or `transform` (`translateX`, `translateY`, `scale`). Skipping Reanimated removes a heavy native dependency and avoids SDK version friction.
+- **`react-native-svg` over Canvas/WebGL or raster images**: Icons, the 1,424-particle cloud, and the 3D/2D isometric venue map stay crisp at any zoom level and require zero external graphic assets.
+- **System Helvetica Neue over custom font files**: A@W's brand typeface is Helvetica. Using iOS's built-in Helvetica Neue avoids async font loading and splash-screen delays.
+- **Build-time Excel → JSON over runtime parsing**: Parsing `.xlsx` at build time keeps the mobile bundle fast, typed, and usable offline inside exhibition halls where reception is poor.
+- **Hot-linked images (`expo-image`) over bundled assets**: Keeps the Git repo small while displaying the exhibitors' own up-to-date photography with automatic disk/memory caching.
+
+### Limitations & honest markers
+
+A core rule of this prototype is **never inventing product facts**:
+
+- **Illustrative venue plan**: The export contains stand numbers (1–176) but no booth coordinates. `src/data/venue.ts` models a two-hall A@W layout and maps stands deterministically (1–105 → Hall 1, 106+ → Hall 2). Because hall, aisle, zone, distance, and walking time are illustrative, they are explicitly marked in the UI with a dashed `ExampleBadge` and orange `[brackets]`. Replacing the illustrative map with a real floor plan only requires updating `src/data/venue.ts`.
+- **Simulated Scan & Pin**: The export provides one Scan & Pin URL per *exhibitor* (stored as `pinUrl`), not per product. Pinning is simulated in local session state with haptic feedback and a toast.
+- **Language scope**: The wireframe showed EN | NL, whereas the Frankfurt export provides EN and DE, so the toggle is EN | DE. Only exhibition content switches language; UI chrome stays in English.
+- **Truncated source titles**: Some titles are truncated in the client's Excel export (e.g., `"…ANTI-GLARE CON"`) and are displayed verbatim rather than edited.
+- **Country of origin**: Mentioned in a wireframe annotation, but absent from the Excel export, so omitted.
+
+---
+
+## 9. Testing
+
+### Available validation commands
+
+```bash
+npm run check                 # Runs tsc --noEmit (strict TypeScript) + expo lint (ESLint + React Compiler)
+npm run typecheck             # TypeScript check only
+npm run lint                  # ESLint check only
+npx expo-doctor               # Verifies Expo SDK 58 dependency compatibility and config health
+npx expo export --platform ios # Verifies full production iOS Metro bundle builds without errors
+```
+
+### What has been verified
+- `npm run check` passes with **0 TypeScript errors and 0 lint warnings/errors**.
+- `npx expo-doctor` passes **20/20 checks**.
+- `npx expo export --platform ios` bundles cleanly.
+- `python3 -m py_compile scripts/import-excel.py` validates the Excel import script.
+- Data edge cases audited across all 214 items (including handling duplicate image URLs on item `94-195` without React key collisions).
+
+### Known testing limitations
+- There is no automated Jest/Detox test suite; this is a visual prototype without backend business logic.
+- Live gesture feel (pan/zoom, haptics, scroll-linked header fade, iPhone SE compact layout) must be verified visually on a physical iPhone in Expo Go.
+
+---
+
+## 10. Development notes
+
+### Key implementation details
+- **O(1) data access**: `src/data/index.ts` builds lookup `Map`s and lowercase search haystacks once at startup, avoiding repeated `Array.find` / `Array.filter` calls during `FlatList` scrolling and search typing.
+- **Stable `togglePin` callback**: `AppStateProvider` keeps a ref to the pinned `Set` so `togglePin` maintains a stable function reference. Toggling a pin in the material list only re-renders the single affected `MaterialCard`, not the entire visible list.
+- **Pre-bucketed `ParticleField`**: Particles are grouped into 3 depth-layer arrays once at module load, and `ParticleField` is memoized with primitive props so language switches on Home never re-render the 1,424 SVG circles.
+- **Memoized `IsoMap` + cached routes**: Booth blocks are pre-sorted in isometric painter's order in `src/data/venue.ts`, `standRouteInfo(stand)` is cached per stand, and `IsoMap` is memoized so expanding or collapsing the route sheet never re-renders the 3×-overscan SVG.
+- **Session-only state**: Pins and language reset on reload by design so each client walkthrough starts fresh.
+
+### Potential future improvements
+- Plug in real booth coordinates in `src/data/venue.ts` once the Frankfurt floor plan CAD/JSON is provided.
+- Connect `pinUrl` to the real A@W Scan & Pin backend or QR scanner.
+- Localize UI chrome (buttons, empty states, route steps) into German alongside the product data.
+- Add pinch-to-zoom alongside the existing pan gesture and `+`/`–` controls on the stand map.
+
+---
+
+## 11. Additional documentation
+
+- [`AGENTS.md`](AGENTS.md) — Architecture rules, coding conventions, content integrity rules, and definition of done for contributors and AI coding agents.
+- [`DESIGN.md`](DESIGN.md) — Brand alignment, colour and typography tokens, component guidelines, motion timing, responsive rules, and accessibility standards.
+
+---
 
 ## License
 
-No license is granted. The code is published for viewing; A@W brand, content and images belong to their respective owners.
+No license is granted. The code is published for viewing; Architect@Work brand assets, exhibition content, and product photography belong to their respective owners.

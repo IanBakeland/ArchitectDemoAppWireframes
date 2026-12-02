@@ -75,13 +75,14 @@ npx expo install <pkg>         # the ONLY way to add a dependency
     │   │                       ExampleBadge, Placeholder, Chevrons
     │   ├── material-card.tsx ← list card
     │   ├── particle-field.tsx← home visual
-    │   └── iso-map.tsx       ← isometric / 2D venue map + route geometry (standRouteInfo)
+    │   └── iso-map.tsx       ← isometric / 2D venue map SVG renderer
     ├── data/
     │   ├── innovations.json  ← GENERATED, never edit by hand
-    │   └── index.ts          ← types, categories, lookup + search helpers, edition
+    │   ├── index.ts          ← types, categories, O(1) lookup maps, search, edition
+    │   └── venue.ts          ← illustrative 2-hall floor plan, booth mapping & standRouteInfo()
     ├── state/
     │   └── app-state.tsx     ← single context: language, pins, result order, toast; tap()
-    └── theme.ts              ← ALL design tokens: colors, materialColors, mapColors, space, type, touch
+    └── theme.ts              ← ALL design tokens: colors, materialColors, mapColors, fontFamily, space, type, touch
 ```
 
 ### Where new code goes
@@ -114,7 +115,7 @@ Keep `src/app/` route files free of reusable components. If a piece of UI is use
 - Anything shown that is **not** in the source must be visibly marked:
   - whole areas (the venue map) → `<ExampleBadge label="…" />` (dashed outline)
   - inline values (hall, aisle, zone, distance, walking time) → `<Placeholder>…</Placeholder>` (orange `[brackets]`)
-- Known non-source content today: the floor plan, booth positions, hall numbers, aisle and zone names, route steps, distance and minutes. All of it lives in `src/components/iso-map.tsx` and `src/app/stand/[stand].tsx`, and all of it is marked.
+- Known non-source content today: the floor plan, booth positions, hall numbers, aisle and zone names, route steps, distance and minutes. All of it lives in `src/data/venue.ts`, `src/components/iso-map.tsx`, and `src/app/stand/[stand].tsx`, and all of it is marked.
 - UI copy (button labels, empty states, the home intro line) may be written freely, but must not state facts about products or exhibitors.
 - Pinning is **simulated** (local state plus a toast). The real per-exhibitor link is kept as `pinUrl`. In docs and commit messages, describe it as simulated, not as integrated.
 
@@ -167,8 +168,10 @@ The four product groups (`categories` in `src/data/index.ts`) are matched on the
 - In RN 0.88, type ScrollView refs as `useRef<ScrollViewInstance>(null)` (import `ScrollViewInstance` from `react-native`).
 - To reset a screen's local state when its route param changes, key the inner view by the id. `materials/[id].tsx` does `<MaterialDetailView key={item.id} … />`.
 
-### State
+### State & Performance
 - All cross-screen state lives in the single `AppStateProvider`: `lang`, `pinned`, `results` (the ordered ids of the last list, which drives Previous/Next on the detail screen) and `toast()`.
+- Keep `togglePin` reference-stable (via `pinnedRef`) so pinning a card only re-renders that card in `FlatList`, not every mounted row.
+- Static lookups (`byId`, `atStand`, `categoryOf`, `subcategoriesOf`, translations, search haystacks) are pre-indexed in `src/data/index.ts` at module load for O(1) access; keep new lookups O(1) where they run inside list cards or search.
 - Nothing is persisted. Don't add AsyncStorage or other persistence; a fresh reload is part of the demo script.
 
 ## 7. Definition of done
@@ -185,6 +188,6 @@ Before you report a change as finished:
 ## 8. Git
 
 - Branch `main`, public repo on GitHub (`IanBakeland/ArchitectDemoAppWireframes`).
-- Write small, focused commits with an imperative subject (`Add stand route with isometric venue map`).
+- Write small, focused commits using Conventional Commits (`feat:`, `fix:`, `refactor:`, `perf:`, `docs:`, `chore:`), e.g. `refactor: extract venue floor plan and routing model from iso-map`.
 - **Never commit** `data/source/brandbook-2024.pdf` or any other client brand or confidential material. The Excel export is committed on purpose.
 - Don't commit `.env*`, `/ios`, `/android`, `.expo/` or `node_modules/`.

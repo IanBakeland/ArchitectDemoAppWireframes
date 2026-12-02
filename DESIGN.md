@@ -133,8 +133,8 @@ Larger components:
 | Component | File | Notes |
 |---|---|---|
 | `MaterialCard` | `material-card.tsx` | Image on the left (108 px) with the material bar and a pin button; exhibitor → title → excerpt → stand/subcategory tags → group and "+N more at this stand". Memoized for `FlatList` |
-| `ParticleField` | `particle-field.tsx` | Home visual, see §8 |
-| `IsoMap` | `iso-map.tsx` | 3D/2D venue map and route geometry, see §8 |
+| `ParticleField` | `particle-field.tsx` | Home visual, memoized with pre-bucketed layers, see §8 |
+| `IsoMap` | `iso-map.tsx` | Memoized 3D/2D SVG venue map renderer (geometry and routing live in `src/data/venue.ts`), see §8 |
 
 The **toast** lives in `app-state.tsx`: a white pill near the bottom that fades in for 1.8 s.
 
@@ -199,9 +199,24 @@ Map labels that are invented carry brackets too (`HALL [1]`). Never style real d
 
 All animations use the native driver. Haptics: a selection tick on navigation and filters, and a success notification on pin and on arrival.
 
-## 10. Accessibility
+## 10. Responsive behaviour & accessibility
 
-- Every control has an `accessibilityRole`, and icon-only controls have an `accessibilityLabel`.
-- Chips and the language switch expose `accessibilityState.selected`.
+### Responsive layout
+- **Portrait iPhone first**: `app.json` locks orientation to portrait (`supportsTablet: false`). All screens respect `useSafeAreaInsets()` for notch and home-indicator clearance.
+- **Compact screens (e.g. iPhone SE)**:
+  - **Home**: When the measured particle stage height is `< 560 pt`, tags switch to compact padding/type (`11 pt`), and `placeTags()` clamps right-edge overflow (important for longer German labels) and runs a 4-pass horizontal/vertical collision-avoidance pass so tags never overlap.
+  - **Material detail**: Hero image height scales with viewport width (`Math.round(width * 0.8)`).
+  - **Stand finder**: When window height is `< 720 pt`, map controls and the route sheet tighten vertical spacing so the map remains usable alongside the expanded route steps.
+
+### Accessibility
+- Every interactive control has an `accessibilityRole` (e.g. `button`, `radio`, `radiogroup`), and icon-only controls have an `accessibilityLabel`.
+- Stateful controls (chips, language switch, 3D/2D toggle, Previous/Next pager) expose `accessibilityState` (`selected` or `disabled`).
 - Contrast: body text `textSoft` on `bg` is about 16:1, and `muted` stays above 4.5:1 for secondary text. `faint` is only for non-essential counts and disabled states.
-- Touch targets are at least 44 pt.
+- Touch targets are at least 44 pt (`touch`), using `hitSlop` when the visual element is smaller.
+
+## 11. Guidelines for future design changes
+
+1. **Tokens first**: Add or adjust colours, typography, and spacing only in `src/theme.ts`, and update this document in the same commit.
+2. **Protect the monochrome hierarchy**: Keep the interface black, white, and dark grey. Never introduce new accent colours or use `colors.accent` outside the list in §2.
+3. **Mark all non-source content**: Any illustrative visual or placeholder value must use `<ExampleBadge>` or `<Placeholder>`.
+4. **Stay Expo Go–compatible**: Avoid custom font binaries or native shadow/blur packages that require a custom dev build.
