@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Button, Chevrons, Icon, IconButton, Tag } from '@/components/ui';
-import { atStand, byId, categoryOf, Innovation, innovations, Lang, localizedCategory } from '@/data';
+import { allInnovationIds, atStand, byId, categoryOf, Innovation, Lang, localizedCategory } from '@/data';
 import { tap, useAppState } from '@/state/app-state';
 import { colors, space } from '@/theme';
 
@@ -39,7 +39,7 @@ function MaterialDetailView({ item }: { item: Innovation }) {
   const cat = categoryOf(item);
   const isPinned = pinned.has(item.id);
   const more = atStand(item.stand).filter((i) => i.id !== item.id);
-  const order = results.length ? results : innovations.map((i) => i.id);
+  const order = results.length ? results : allInnovationIds;
   const pos = order.indexOf(item.id);
   const prev = pos > 0 ? order[pos - 1] : undefined;
   const next = pos >= 0 && pos < order.length - 1 ? order[pos + 1] : undefined;
@@ -66,8 +66,8 @@ function MaterialDetailView({ item }: { item: Innovation }) {
             horizontal
             pagingEnabled
             showsHorizontalScrollIndicator={false}
-            keyExtractor={(u) => u}
-            onMomentumScrollEnd={(e) => setSlide(Math.round(e.nativeEvent.contentOffset.x / width))}
+            keyExtractor={(u, i) => `${u}-${i}`}
+            onMomentumScrollEnd={(e) => setSlide(Math.round(e.nativeEvent.contentOffset.x / Math.max(1, width)))}
             renderItem={({ item: uri }) => (
               <Image source={uri} style={{ width, height: heroH }} contentFit="cover" transition={250} />
             )}
@@ -75,7 +75,7 @@ function MaterialDetailView({ item }: { item: Innovation }) {
           {item.images.length > 1 ? (
             <View style={styles.dots}>
               {item.images.map((u, i) => (
-                <View key={u} style={[styles.dotItem, i === slide && styles.dotOn]} />
+                <View key={`${u}-${i}`} style={[styles.dotItem, i === slide && styles.dotOn]} />
               ))}
             </View>
           ) : null}
@@ -122,7 +122,7 @@ function MaterialDetailView({ item }: { item: Innovation }) {
               {desc}
             </AppText>
             {desc.length > LONG ? (
-              <Pressable onPress={() => setExpanded(!expanded)} hitSlop={10} style={{ marginTop: space.sm }}>
+              <Pressable onPress={() => setExpanded(!expanded)} hitSlop={10} accessibilityRole="button" style={{ marginTop: space.sm }}>
                 <AppText variant="label" color={colors.accent}>
                   {expanded ? 'Show less' : 'Read more'}
                 </AppText>
@@ -159,6 +159,7 @@ function MaterialDetailView({ item }: { item: Innovation }) {
                 <Pressable
                   key={m.id}
                   onPress={() => router.push({ pathname: '/materials/[id]', params: { id: m.id } })}
+                  accessibilityRole="button"
                   style={({ pressed }) => [styles.mini, pressed && { opacity: 0.7 }]}
                 >
                   <Image source={m.images[0]} style={styles.miniImg} contentFit="cover" />
@@ -178,7 +179,14 @@ function MaterialDetailView({ item }: { item: Innovation }) {
           ) : null}
 
           <View style={styles.pager}>
-            <Pressable onPress={() => go(prev)} disabled={!prev} hitSlop={12} style={[styles.pagerBtn, !prev && styles.disabled]}>
+            <Pressable
+              onPress={() => go(prev)}
+              disabled={!prev}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !prev }}
+              style={[styles.pagerBtn, !prev && styles.disabled]}
+            >
               <Icon name="back" size={18} />
               <AppText variant="bodyStrong" style={{ fontSize: 14 }}>
                 Previous
@@ -187,7 +195,14 @@ function MaterialDetailView({ item }: { item: Innovation }) {
             <AppText variant="label" color={colors.faint}>
               {pos >= 0 ? `${pos + 1} / ${order.length}` : ''}
             </AppText>
-            <Pressable onPress={() => go(next)} disabled={!next} hitSlop={12} style={[styles.pagerBtn, !next && styles.disabled]}>
+            <Pressable
+              onPress={() => go(next)}
+              disabled={!next}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !next }}
+              style={[styles.pagerBtn, !next && styles.disabled]}
+            >
               <AppText variant="bodyStrong" style={{ fontSize: 14 }}>
                 Next
               </AppText>

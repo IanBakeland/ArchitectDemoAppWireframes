@@ -5,18 +5,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MaterialCard } from '@/components/material-card';
 import { AppText, Chip, Icon, IconButton } from '@/components/ui';
-import { categories, countBy, edition, innovations, localizedCategory, localizedSub, search, subcategoriesOf } from '@/data';
+import { categories, categoryOfSub, countBy, edition, innovations, localizedCategory, localizedSub, search, subcategoriesOf } from '@/data';
 import { tap, useAppState } from '@/state/app-state';
 import { colors, space, type } from '@/theme';
 
 const catCounts = countBy((i) => i.category.en);
+const ListSeparator = () => <View style={styles.separator} />;
 
 export default function MaterialList() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ sub?: string }>();
   const { lang, pinned, togglePin, setResults } = useAppState();
 
-  const initialCat = params.sub ? innovations.find((i) => i.subcategory.en === params.sub)?.category.en : undefined;
+  const initialCat = params.sub ? categoryOfSub(params.sub)?.key : undefined;
   const [cat, setCat] = useState<string | undefined>(initialCat);
   const [sub, setSub] = useState<string | undefined>(params.sub);
   const [query, setQuery] = useState('');
@@ -127,7 +128,7 @@ export default function MaterialList() {
         renderItem={({ item }) => (
           <MaterialCard item={item} lang={lang} pinned={pinned.has(item.id)} onPress={open} onPin={togglePin} />
         )}
-        ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
+        ItemSeparatorComponent={ListSeparator}
         contentContainerStyle={{ padding: space.xl, paddingBottom: insets.bottom + space.xxxl }}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
@@ -136,13 +137,14 @@ export default function MaterialList() {
           <View style={styles.empty}>
             <AppText variant="heading">No innovations found</AppText>
             <AppText variant="small" color={colors.muted}>
-              Nothing matches “{query}” in this selection.
+              {query.trim() ? `Nothing matches “${query}” in this selection.` : 'No innovations in this selection.'}
             </AppText>
             <Pressable
               onPress={() => {
                 setQuery('');
                 pickCat();
               }}
+              accessibilityRole="button"
               style={styles.reset}
             >
               <AppText variant="chip" color={colors.ink}>
@@ -183,5 +185,6 @@ const styles = StyleSheet.create({
   sub: { paddingVertical: 6, borderBottomWidth: 2, borderBottomColor: 'transparent', marginRight: space.sm },
   subOn: { borderBottomColor: colors.accent },
   empty: { alignItems: 'flex-start', gap: space.sm, paddingTop: space.xxl },
+  separator: { height: space.md },
   reset: { backgroundColor: colors.paper, paddingHorizontal: space.md, paddingVertical: 10, marginTop: space.sm },
 });

@@ -65,12 +65,12 @@ export default function StandFinder() {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setOpen(!open);
   };
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/materials'));
   const advance = () => {
     tap(step === 3 ? 'success' : 'select');
-    if (step === 3) return router.back();
+    if (step === 3) return back();
     setStep(step + 1);
   };
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/materials'));
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -90,7 +90,10 @@ export default function StandFinder() {
 
       <View
         style={styles.map}
-        onLayout={(e) => setMap(e.nativeEvent.layout)}
+        onLayout={(e) => {
+          const { width, height } = e.nativeEvent.layout;
+          setMap((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
+        }}
         onStartShouldSetResponder={() => true}
         onResponderGrant={(e) => {
           transformRef.current.originX = e.nativeEvent.pageX;
@@ -143,13 +146,23 @@ export default function StandFinder() {
               </AppText>
             </Pressable>
           ))}
-          <Pressable onPress={() => setZoom(transformRef.current.z + 0.35)} style={styles.control} accessibilityLabel="Zoom in">
+          <Pressable
+            onPress={() => setZoom(transformRef.current.z + 0.35)}
+            style={styles.control}
+            accessibilityRole="button"
+            accessibilityLabel="Zoom in"
+          >
             <AppText variant="heading">+</AppText>
           </Pressable>
-          <Pressable onPress={() => setZoom(transformRef.current.z - 0.35)} style={styles.control} accessibilityLabel="Zoom out">
+          <Pressable
+            onPress={() => setZoom(transformRef.current.z - 0.35)}
+            style={styles.control}
+            accessibilityRole="button"
+            accessibilityLabel="Zoom out"
+          >
             <AppText variant="heading">–</AppText>
           </Pressable>
-          <Pressable onPress={resetView} style={styles.control} accessibilityLabel="Reset view">
+          <Pressable onPress={resetView} style={styles.control} accessibilityRole="button" accessibilityLabel="Reset view">
             <View style={styles.recenter} />
           </Pressable>
         </View>
@@ -159,7 +172,13 @@ export default function StandFinder() {
       </View>
 
       <View style={[styles.sheet, { paddingBottom: insets.bottom + (compact ? space.md : space.lg) }]}>
-        <Pressable onPress={toggleSheet} hitSlop={12} style={styles.grabberHit} accessibilityLabel={open ? 'Collapse route' : 'Expand route'}>
+        <Pressable
+          onPress={toggleSheet}
+          hitSlop={12}
+          style={styles.grabberHit}
+          accessibilityRole="button"
+          accessibilityLabel={open ? 'Collapse route' : 'Expand route'}
+        >
           <View style={styles.grabber} />
         </Pressable>
         <AppText variant="heading" style={{ fontSize: compact ? 19 : 21 }}>
