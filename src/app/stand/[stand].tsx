@@ -3,9 +3,10 @@ import { Animated, LayoutAnimation, Pressable, StyleSheet, useWindowDimensions, 
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { IsoMap, standRouteInfo } from '@/components/iso-map';
+import { IsoMap } from '@/components/iso-map';
 import { AppText, Button, ExampleBadge, Icon, IconButton, Placeholder } from '@/components/ui';
 import { atStand, byId } from '@/data';
+import { standRouteInfo } from '@/data/venue';
 import { tap } from '@/state/app-state';
 import { colors, space } from '@/theme';
 
@@ -122,7 +123,7 @@ export default function StandFinder() {
               transform: [{ translateX: panX }, { translateY: panY }, { scale: zoom }],
             }}
           >
-            <IsoMap stand={stand} mode={mode} width={map.width} height={map.height} progress={step} />
+            <IsoMap stand={stand} mode={mode} width={map.width} height={map.height} progress={step} routeInfo={info} />
           </Animated.View>
         ) : null}
         <View style={[styles.controls, compact && { gap: space.xs, top: space.sm }]}>

@@ -50,14 +50,14 @@ export const mapColors = {
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28, xxxl: 40 } as const;
 
 /** Brand typeface is Helvetica. iOS ships Helvetica Neue; other platforms fall back to the system sans. */
-const family = Platform.select({
+export const fontFamily = Platform.select({
   ios: 'Helvetica Neue',
   web: '"Helvetica Neue", Helvetica, Arial, sans-serif',
   default: undefined,
 });
 
 const t = (size: number, lineHeight: number, weight: TextStyle['fontWeight'], extra?: TextStyle): TextStyle => ({
-  fontFamily: family,
+  fontFamily,
   fontSize: size,
   lineHeight,
   fontWeight: weight,
