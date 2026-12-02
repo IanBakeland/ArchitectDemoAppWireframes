@@ -1,5 +1,5 @@
 {
-  "name": "architectdemoappwireframes",
+  "name": "architect-at-work-demo",
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
@@ -31,7 +31,10 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "typecheck": "tsc --noEmit",
+    "check": "tsc --noEmit && expo lint",
+    "import-data": "python3 scripts/import-excel.py"
   },
   "private": true
 }
