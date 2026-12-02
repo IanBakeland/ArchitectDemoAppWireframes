@@ -1,4 +1,4 @@
-import { createContext, ReactNode, useCallback, useContext, useRef, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Animated, Platform, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -28,12 +28,15 @@ export const tap = (kind: 'select' | 'success' = 'select') => {
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Lang>('en');
-  const [pinned, setPinned] = useState<Set<string>>(new Set());
+  const [pinned, setPinned] = useState<Set<string>>(() => new Set());
+  const pinnedRef = useRef(pinned);
   const [results, setResults] = useState<string[]>([]);
   const [message, setMessage] = useState('');
   const opacity = useState(() => new Animated.Value(0))[0];
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const insets = useSafeAreaInsets();
+
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   const toast = useCallback(
     (m: string) => {
@@ -48,17 +51,19 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [opacity],
   );
 
+  // Kept reference-stable via pinnedRef so toggling one pin does not re-render every MaterialCard in FlatList
   const togglePin = useCallback(
     (id: string) => {
-      const wasPinned = pinned.has(id);
-      const next = new Set(pinned);
+      const wasPinned = pinnedRef.current.has(id);
+      const next = new Set(pinnedRef.current);
       if (wasPinned) next.delete(id);
       else next.add(id);
+      pinnedRef.current = next;
       setPinned(next);
       tap(wasPinned ? 'select' : 'success');
       toast(wasPinned ? 'Removed from your pins' : 'Pinned via Scan & Pin ✓');
     },
-    [pinned, toast],
+    [toast],
   );
 
   return (

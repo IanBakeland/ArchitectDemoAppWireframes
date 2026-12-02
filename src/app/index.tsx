@@ -5,9 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ParticleField } from '@/components/particle-field';
 import { AppText, Icon, Logo } from '@/components/ui';
-import { categoryOf, countBy, edition, innovations, Lang, localizedSub } from '@/data';
+import { categoryOfSub, countBy, edition, innovations, Lang, localizedSub } from '@/data';
 import { tap, useAppState } from '@/state/app-state';
-import { colors, space } from '@/theme';
+import { colors, materialColors, space } from '@/theme';
 
 /** Subcategory tags and their positions, taken 1:1 from the Figma "home" frame (402 × 874). */
 const TAGS: [string, number, number][] = [
@@ -31,7 +31,7 @@ const FRAME_TOP = 100;
 const FRAME_HEIGHT = 690;
 
 const subCounts = countBy((i) => i.subcategory.en);
-const colorOfSub = (sub: string) => categoryOf(innovations.find((i) => i.subcategory.en === sub)!).color;
+const colorOfSub = (sub: string) => categoryOfSub(sub)?.color ?? materialColors.sand;
 
 type PlacedTag = { sub: string; label: string; left: number; top: number; maxWidth: number };
 
@@ -99,7 +99,6 @@ export default function Home() {
   const { lang } = useAppState();
   const [stage, setStage] = useState({ width: 0, height: 0 });
   const compact = stage.height > 0 && stage.height < 560;
-  const frame = { sx: stage.width / 402, sy: stage.height / FRAME_HEIGHT, top: FRAME_TOP };
   const placed = useMemo(() => placeTags(stage.width, stage.height, lang, compact), [stage.width, stage.height, lang, compact]);
 
   const openList = (sub?: string) => {
@@ -124,14 +123,20 @@ export default function Home() {
         Every particle is a real innovation at this edition. Tap a material group to explore it.
       </AppText>
 
-      <View style={styles.stage} onLayout={(e) => setStage(e.nativeEvent.layout)}>
-        <ParticleField frame={frame} width={stage.width} height={stage.height} />
+      <View
+        style={styles.stage}
+        onLayout={(e) => {
+          const { width, height } = e.nativeEvent.layout;
+          setStage((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
+        }}
+      >
+        <ParticleField width={stage.width} height={stage.height} frameTop={FRAME_TOP} frameHeight={FRAME_HEIGHT} />
         {placed.map(({ sub, label, left, top, maxWidth }) => (
           <Pressable
             key={sub}
             onPress={() => openList(sub)}
             accessibilityRole="button"
-            accessibilityLabel={`${sub}, ${subCounts[sub]} innovations`}
+            accessibilityLabel={`${label}, ${subCounts[sub] ?? 0} innovations`}
             hitSlop={compact ? 2 : 5}
             style={({ pressed }) => [
               styles.tag,

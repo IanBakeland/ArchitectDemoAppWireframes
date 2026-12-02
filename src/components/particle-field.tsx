@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -19,8 +19,14 @@ const SHAPE: [number, number][] = [
   [81.2, 128.7], [38.2, 194.7], [81.2, 283.2], [119.7, 349.7], [102.2, 443.7],
 ].map(([x, y]) => [x + 23.8, y + 74.8]);
 
+const FRAME_WIDTH = 402;
 const PER_PRODUCT = 6;
 const LAYERS = 3;
+const DRIFT_AMPLITUDE: [number, number][] = [
+  [7, -5],
+  [-6, 8],
+  [4, 6],
+];
 
 function rng(seed: number) {
   return () => {
@@ -49,12 +55,14 @@ function shade(hex: string, f: number) {
   return `rgb(${c.join(',')})`;
 }
 
-type P = { x: number; y: number; r: number; color: string; o: number; layer: number };
+type Particle = { x: number; y: number; r: number; color: string; o: number };
 
-function makeParticles(): P[] {
+/** Pre-bucketed into 3 depth layers at module load so render never filters all particles. */
+const PARTICLE_LAYERS: Particle[][] = (() => {
   const rand = rng(214);
   const gauss = () => (rand() + rand() + rand() - 1.5) * 1.4;
-  const out: P[] = [];
+  const layers: Particle[][] = Array.from({ length: LAYERS }, () => []);
+
   innovations.forEach((item, idx) => {
     const color = shade(categoryOf(item).color, (rand() - 0.5) * 0.5);
     for (let k = 0; k < PER_PRODUCT; k++) {
@@ -64,34 +72,44 @@ function makeParticles(): P[] {
         x = 40 + rand() * 330;
         y = 100 + rand() * 700;
       } while (!inside(x, y));
-      out.push({
+      layers[(idx + k) % LAYERS].push({
         x: x + gauss() * 12,
         y: y + gauss() * 12,
         r: 0.6 + rand() * 1.5,
         color,
         o: 0.35 + rand() * 0.6,
-        layer: (idx + k) % LAYERS,
       });
     }
   });
-  // ambient dust: the dark hall around the cloud
+
+  // Ambient dust: the dark hall around the cloud
   for (let k = 0; k < 140; k++) {
-    out.push({ x: rand() * 402, y: 80 + rand() * 740, r: 0.5 + rand(), color: colors.textSoft, o: 0.08 + rand() * 0.2, layer: k % LAYERS });
+    layers[k % LAYERS].push({
+      x: rand() * FRAME_WIDTH,
+      y: 80 + rand() * 740,
+      r: 0.5 + rand(),
+      color: colors.textSoft,
+      o: 0.08 + rand() * 0.2,
+    });
   }
-  return out;
-}
 
-const PARTICLES = makeParticles();
+  return layers;
+})();
 
-/** Maps frame coordinates (402 × 874 Figma frame) onto the measured stage. */
-export type Frame = { sx: number; sy: number; top: number };
+type Props = {
+  width: number;
+  height: number;
+  frameTop: number;
+  frameHeight: number;
+};
 
-export function ParticleField({ frame, width, height }: { frame: Frame; width: number; height: number }) {
+export const ParticleField = memo(function ParticleField({ width, height, frameTop, frameHeight }: Props) {
   const drift = useState(() => [0, 1, 2].map(() => new Animated.Value(0)))[0];
   const fadeIn = useState(() => new Animated.Value(0))[0];
 
   useEffect(() => {
-    Animated.timing(fadeIn, { toValue: 1, duration: 1400, useNativeDriver: true }).start();
+    const fadeAnim = Animated.timing(fadeIn, { toValue: 1, duration: 1400, useNativeDriver: true });
+    fadeAnim.start();
     const loops = drift.map((v, i) =>
       Animated.loop(
         Animated.sequence([
@@ -101,11 +119,15 @@ export function ParticleField({ frame, width, height }: { frame: Frame; width: n
       ),
     );
     loops.forEach((l) => l.start());
-    return () => loops.forEach((l) => l.stop());
+    return () => {
+      fadeAnim.stop();
+      loops.forEach((l) => l.stop());
+    };
   }, [drift, fadeIn]);
 
   if (!width || !height) return null;
-  const amp = [[7, -5], [-6, 8], [4, 6]];
+  const sx = width / FRAME_WIDTH;
+  const sy = height / frameHeight;
 
   return (
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: fadeIn }]}>
@@ -116,28 +138,19 @@ export function ParticleField({ frame, width, height }: { frame: Frame; width: n
             StyleSheet.absoluteFill,
             {
               transform: [
-                { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, amp[layer][0]] }) },
-                { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, amp[layer][1]] }) },
+                { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, DRIFT_AMPLITUDE[layer][0]] }) },
+                { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, DRIFT_AMPLITUDE[layer][1]] }) },
               ],
             },
           ]}
         >
           <Svg width={width} height={height}>
-            {PARTICLES
-              .filter((p) => p.layer === layer)
-              .map((p, i) => (
-                <Circle
-                  key={i}
-                  cx={p.x * frame.sx}
-                  cy={(p.y - frame.top) * frame.sy}
-                  r={p.r}
-                  fill={p.color}
-                  opacity={p.o}
-                />
-              ))}
+            {PARTICLE_LAYERS[layer].map((p, i) => (
+              <Circle key={i} cx={p.x * sx} cy={(p.y - frameTop) * sy} r={p.r} fill={p.color} opacity={p.o} />
+            ))}
           </Svg>
         </Animated.View>
       ))}
     </Animated.View>
   );
-}
+});
