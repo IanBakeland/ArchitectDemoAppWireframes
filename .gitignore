@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# client brand book (not for public repo)
+data/source/brandbook-2024.pdf
