@@ -113,12 +113,20 @@ export const BOOTHS: Booth[] = (() => {
 const HALL_1_BOOTHS = BOOTHS.filter((b) => b.hall === 1);
 const HALL_2_BOOTHS = BOOTHS.filter((b) => b.hall === 2);
 
-/** Booths pre-sorted in isometric painter's order (back-to-front) so IsoMap does not re-sort on render. */
+/**
+ * Booths pre-sorted back-to-front (painter's algorithm) so IsoMap can draw them in one pass.
+ * In our isometric projection, larger `x + y` values sit closer to the viewer on screen,
+ * so drawing smaller sums first ensures front booths naturally overlap back booths.
+ */
 export const SORTED_BOOTHS: { booth: Booth; index: number }[] = BOOTHS.map((booth, index) => ({ booth, index })).sort(
   (a, b) =>
     a.booth.x + a.booth.w / 2 + a.booth.y + a.booth.d / 2 - (b.booth.x + b.booth.w / 2 + b.booth.y + b.booth.d / 2),
 );
 
+/**
+ * Deterministically maps any stand number onto a booth block (1–105 in Hall 1, 106+ in Hall 2).
+ * Modulo wrapping ensures unexpected or out-of-range stand numbers still resolve to a valid booth.
+ */
 export function boothIndexFor(stand: number): number {
   const safe = Number.isFinite(stand) && stand > 0 ? Math.floor(stand) : 1;
   if (safe <= 105) {
@@ -141,8 +149,14 @@ export type StandRouteInfo = {
   legs: Point2D[][];
 };
 
+// Cache computed routes per stand so StandFinder and memoized IsoMap share the same object reference.
 const routeCache = new Map<number, StandRouteInfo>();
 
+/**
+ * Builds an illustrative 3-leg orthogonal walking route from the transit hall ("YOU") to a stand.
+ * Splitting the path into 3 aisle-following legs lets StandFinder highlight progress step by step
+ * instead of drawing an unrealistic straight line across booth islands.
+ */
 export function standRouteInfo(stand: number): StandRouteInfo {
   const cached = routeCache.get(stand);
   if (cached) return cached;
@@ -245,6 +259,8 @@ export function standRouteInfo(stand: number): StandRouteInfo {
     }
   }
 
+  // Sum Euclidean length across all route segments, then convert plan units (1 unit ≈ 3.2 m)
+  // into a 5 m-rounded distance and ~65 m/min exhibition walking time with sensible minimums.
   let units = 0;
   for (const leg of legs) {
     for (let i = 1; i < leg.length; i++) {

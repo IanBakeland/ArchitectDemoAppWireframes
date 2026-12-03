@@ -20,6 +20,7 @@ type AppState = {
 
 const Ctx = createContext<AppState | null>(null);
 
+/** Trigger tactile feedback on iOS/Android; no-op on web where expo-haptics throws. */
 export const tap = (kind: 'select' | 'success' = 'select') => {
   if (Platform.OS === 'web') return;
   if (kind === 'success') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -32,10 +33,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const pinnedRef = useRef(pinned);
   const [results, setResults] = useState<string[]>([]);
   const [message, setMessage] = useState('');
+  // Held in useState rather than useRef to satisfy the React Compiler `react-hooks/refs` rule during render.
   const opacity = useState(() => new Animated.Value(0))[0];
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const insets = useSafeAreaInsets();
 
+  // Prevent a pending fade-out timeout from firing after unmount.
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const toast = useCallback(

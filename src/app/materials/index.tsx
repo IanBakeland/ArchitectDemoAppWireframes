@@ -10,6 +10,7 @@ import { tap, useAppState } from '@/state/app-state';
 import { colors, space, type } from '@/theme';
 
 const catCounts = countBy((i) => i.category.en);
+// Defined at module scope so FlatList does not unmount and remount separators on every search keystroke.
 const ListSeparator = () => <View style={styles.separator} />;
 
 export default function MaterialList() {
@@ -42,6 +43,7 @@ export default function MaterialList() {
     setSub(sub === name ? undefined : name);
   };
   const open = useCallback((id: string) => router.push({ pathname: '/materials/[id]', params: { id } }), []);
+  // Fall back to replacing with `/` so deep links into `/materials` never leave the user stranded.
   const up = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   return (

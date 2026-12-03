@@ -49,6 +49,7 @@ function MaterialDetailView({ item }: { item: Innovation }) {
   const go = (to?: string) => {
     if (!to) return;
     tap();
+    // Use replace (not push) so stepping through Previous / Next does not pile up dozens of history entries.
     router.replace({ pathname: '/materials/[id]', params: { id: to } });
   };
   const back = () => (router.canGoBack() ? router.back() : router.replace('/materials'));
@@ -66,7 +67,9 @@ function MaterialDetailView({ item }: { item: Innovation }) {
             horizontal
             pagingEnabled
             showsHorizontalScrollIndicator={false}
+            // Include the slide index in keys because the source Excel export contains duplicate URLs (e.g. item 94-195).
             keyExtractor={(u, i) => `${u}-${i}`}
+            // Guard against width === 0 before initial layout to avoid NaN slide indices.
             onMomentumScrollEnd={(e) => setSlide(Math.round(e.nativeEvent.contentOffset.x / Math.max(1, width)))}
             renderItem={({ item: uri }) => (
               <Image source={uri} style={{ width, height: heroH }} contentFit="cover" transition={250} />

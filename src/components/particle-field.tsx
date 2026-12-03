@@ -28,6 +28,7 @@ const DRIFT_AMPLITUDE: [number, number][] = [
   [4, 6],
 ];
 
+// Seeded Mulberry32 PRNG instead of Math.random() so the cloud silhouette stays identical across launches.
 function rng(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -37,6 +38,7 @@ function rng(seed: number) {
   };
 }
 
+// Ray-casting point-in-polygon test used during rejection sampling to keep particles inside SHAPE.
 function inside(x: number, y: number) {
   let hit = false;
   for (let i = 0, j = SHAPE.length - 1; i < SHAPE.length; j = i++) {
@@ -47,6 +49,7 @@ function inside(x: number, y: number) {
   return hit;
 }
 
+// Lightens (f > 0) or darkens (f < 0) a group's base hex colour so each innovation has its own subtle shade.
 function shade(hex: string, f: number) {
   const n = parseInt(hex.slice(1), 16);
   const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) =>
@@ -57,7 +60,10 @@ function shade(hex: string, f: number) {
 
 type Particle = { x: number; y: number; r: number; color: string; o: number };
 
-/** Pre-bucketed into 3 depth layers at module load so render never filters all particles. */
+/**
+ * Pre-bucketed into 3 depth layers at module load so render never filters all ~1,400 particles.
+ * Uses a 3-sample Irwin-Hall approximation (`gauss`) to scatter edges softly instead of hard-clipping SHAPE.
+ */
 const PARTICLE_LAYERS: Particle[][] = (() => {
   const rand = rng(214);
   const gauss = () => (rand() + rand() + rand() - 1.5) * 1.4;
@@ -104,6 +110,7 @@ type Props = {
 };
 
 export const ParticleField = memo(function ParticleField({ width, height, frameTop, frameHeight }: Props) {
+  // Stored in useState rather than useRef because the React Compiler `react-hooks/refs` rule forbids reading refs during render.
   const drift = useState(() => [0, 1, 2].map(() => new Animated.Value(0)))[0];
   const fadeIn = useState(() => new Animated.Value(0))[0];
 

@@ -40,6 +40,7 @@ type Props = {
 /** Isometric (3D) and top-down (2D) SVG renderer for the illustrative A@W two-hall venue plan. */
 export const IsoMap = memo(function IsoMap({ stand, mode, width, height, progress, routeInfo }: Props) {
   const iso = mode === '3d';
+  // Isometric 30° projection: maps floor (x, y) onto diamond axes and lifts height `z` straight up.
   const p = (x: number, y: number, z = 0): Point2D =>
     iso ? [(x - y) * COS * S, (x + y) * 0.5 * S - z * S] : [x * S, y * S];
   const pts = (list: Point2D[]) => list.map((q) => q.join(',')).join(' ');
@@ -68,6 +69,7 @@ export const IsoMap = memo(function IsoMap({ stand, mode, width, height, progres
   // 3x overscan canvas so native-driver zoom-out (down to 0.55x) and pan reveal the full two-hall plan without clipping
   const vb = [cx - vw * 1.5, cy - vh * 1.5, vw * 3, vh * 3];
 
+  // A circle on the floor projects into an isometric ellipse whose semi-axes stretch by √2.
   const floorCircle = (c: { x: number; y: number; r: number }, stroke: string, fill: string, text?: string) => {
     const [ex, ey] = p(c.x, c.y);
     const rx = iso ? c.r * Math.SQRT2 * COS * S : c.r * S;
@@ -147,6 +149,7 @@ export const IsoMap = memo(function IsoMap({ stand, mode, width, height, progres
           ? [colors.accent, mapColors.targetLeft, mapColors.targetRight]
           : [mapColors.boothTop, mapColors.boothLeft, mapColors.boothRight];
         if (!iso) return <Polygon key={index} points={floor(b)} fill={top} stroke={mapColors.hall} strokeWidth={0.6} />;
+        // Only the 3 front-facing polygons (left, right, top) are drawn; back faces are always occluded.
         return (
           <G key={index}>
             <Polygon points={pts([p(b.x, b.y + b.d), p(b.x + b.w, b.y + b.d), p(b.x + b.w, b.y + b.d, STAND_H), p(b.x, b.y + b.d, STAND_H)])} fill={left} />

@@ -27,6 +27,7 @@ REQUIRED_COLUMNS = (
 
 
 def clean(value) -> str:
+    """Collapse internal newlines/tabs/extra spaces from Excel cells into single spaces."""
     return " ".join(str(value).split()) if value is not None else ""
 
 
@@ -35,6 +36,7 @@ def main() -> None:
     if not src.is_file():
         sys.exit(f"Error: Excel export not found at {src}")
 
+    # read_only=True streams rows with low memory; try/finally guarantees the workbook handle closes cleanly.
     wb = openpyxl.load_workbook(src, read_only=True)
     try:
         ws = wb.worksheets[0]

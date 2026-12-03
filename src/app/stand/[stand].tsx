@@ -24,6 +24,8 @@ export default function StandFinder() {
   const [step, setStep] = useState(0); // 0 = not started, 1–3 = active leg
   const [open, setOpen] = useState(true);
 
+  // Animated values live in useState (react-hooks/refs rule), while transformRef tracks live pan/zoom
+  // values across touch events without triggering React re-renders during drags.
   const zoom = useState(() => new Animated.Value(1))[0];
   const panX = useState(() => new Animated.Value(0))[0];
   const panY = useState(() => new Animated.Value(0))[0];
@@ -115,6 +117,7 @@ export default function StandFinder() {
         }}
       >
         {map.width ? (
+          // Center the 3x-overscan SVG (offset by -width/-height) so zooming out to 0.55x never reveals blank edges.
           <Animated.View
             pointerEvents="none"
             style={{

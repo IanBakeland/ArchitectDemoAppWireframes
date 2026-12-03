@@ -57,6 +57,8 @@ function placeTags(width: number, height: number, lang: Lang, compact: boolean):
     return { sub, label, left, top, w: estW };
   });
 
+  // Iterative 4-pass collision solver: Figma positions assume a 402×874 English screen, so shorter phones
+  // (iPhone SE) or longer German labels can overlap. Tries horizontal separation first, then nudges vertically.
   for (let pass = 0; pass < 4; pass++) {
     for (let i = 0; i < items.length; i++) {
       for (let j = i + 1; j < items.length; j++) {
@@ -125,6 +127,7 @@ export default function Home() {
 
       <View
         style={styles.stage}
+        // Equality check avoids redundant re-renders when React Native fires identical onLayout events.
         onLayout={(e) => {
           const { width, height } = e.nativeEvent.layout;
           setStage((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
